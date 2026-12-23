@@ -7,7 +7,7 @@ import Chan, {type Channel} from "../../server/models/chan.js";
 import Msg from "../../server/models/msg.js";
 import Network from "../../server/models/network.js";
 import SqliteMessageStorage from "../../server/plugins/messageStorage/sqlite.js";
-import {StorageCleaner} from "../../server/storageCleaner.js";
+import {StorageCleaner, createStorageCleaner} from "../../server/storageCleaner.js";
 import {MessageType} from "../../shared/types/msg.js";
 import {ChanType} from "../../shared/types/chan.js";
 
@@ -387,5 +387,118 @@ describe("StorageCleaner enforcement", function () {
 
 		expect(await messageTexts("net1", "#chan")).to.deep.equal([]);
 		expect(network.getCustomRetentionPolicy("#chan")).to.deep.equal(customPolicy);
+	});
+});
+
+describe("CLI storage clean policy resolution", function () {
+	let store: SqliteMessageStorage;
+	let originalStoragePolicy: typeof Config.values.storagePolicy;
+
+	beforeEach(async function () {
+		originalStoragePolicy = {...Config.values.storagePolicy};
+		store = new SqliteMessageStorage("testUser");
+		await store._enable(":memory:");
+		store.initDone.resolve();
+	});
+
+	afterEach(async function () {
+		Config.values.storagePolicy = originalStoragePolicy;
+		await store.close();
+	});
+
+	async function addMessage(
+		networkUuid: string,
+		channelName: string,
+		daysAgo: number,
+		text: string
+	) {
+		await store.index(
+			{uuid: networkUuid} as Network,
+			{name: channelName} as Channel,
+			new Msg({
+				time: dateAddDays(new Date(), -daysAgo),
+				text,
+				type: MessageType.MESSAGE,
+			})
+		);
+	}
+
+	async function messageTexts(networkUuid: string, channelName: string) {
+		let id = 0;
+		const messages = await store.getMessages(
+			{uuid: networkUuid} as Network,
+			{name: channelName} as Channel,
+			() => id++
+		);
+		return messages.map((m) => m.text);
+	}
+
+	it("runs enabled custom policies from user config while global policy is disabled", async function () {
+		Config.values.storagePolicy = {
+			enabled: false,
+			maxAgeDays: 1,
+			deletionPolicy: "everything",
+		};
+		const userConfig = {
+			networks: [
+				{
+					uuid: "net1",
+					customRetentionPolicies: {
+						"#custom": {
+							enabled: true,
+							maxAgeDays: 1,
+							deletionPolicy: "everything" as const,
+						},
+					},
+				},
+			],
+		};
+		await addMessage("net1", "#custom", 5, "old");
+		await addMessage("net1", "#other", 5, "other-old");
+
+		const cleaner = createStorageCleaner(store, userConfig);
+		const deleted = await cleaner.runDeletesNoLimit();
+
+		expect(deleted).to.equal(1);
+		expect(await messageTexts("net1", "#custom")).to.deep.equal([]);
+		expect(await messageTexts("net1", "#other")).to.deep.equal(["other-old"]);
+	});
+
+	it("raises the disabled error when global and all custom policies are disabled", async function () {
+		Config.values.storagePolicy = {
+			enabled: false,
+			maxAgeDays: 1,
+			deletionPolicy: "everything",
+		};
+		const configs = [
+			false,
+			{networks: []},
+			{
+				networks: [
+					{
+						uuid: "net1",
+						customRetentionPolicies: {
+							"#keep": {
+								enabled: false,
+								maxAgeDays: 1,
+								deletionPolicy: "everything" as const,
+							},
+						},
+					},
+				],
+			},
+		];
+
+		for (const userConfig of configs) {
+			const error = await createStorageCleaner(store, userConfig)
+				.runDeletesNoLimit()
+				.then(
+					() => null,
+					(err: unknown) => err
+				);
+
+			expect(error).to.be.instanceOf(Error);
+			expect((error as Error).message).to.equal("storage policy is disabled");
+		}
 	});
 });
