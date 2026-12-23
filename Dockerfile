@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for TheLounge
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /src
 
@@ -16,7 +16,7 @@ COPY . .
 RUN NODE_ENV=production yarn build && yarn cache clean
 
 # Runtime stage
-FROM node:22-alpine
+FROM node:24-alpine
 
 ENV THELOUNGE_HOME=/var/opt/thelounge
 ENV NODE_ENV=production
