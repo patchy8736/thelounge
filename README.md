@@ -43,9 +43,15 @@ This is a fork of [The Lounge](https://github.com/thelounge/thelounge) (`@lordbe
 - 🤝 **DH1080 key exchange** — automatically negotiate a shared Blowfish key with another user directly inside a private message, no manual key sharing required.
 - 📁 **FTP invites** — send FTP `SITE INVITE` commands to your own FTP server straight from IRC, with optional auto-invite on connect.
 - 🌍 **Per-nick character encoding** — decode messages from individual users with a specific charset (utf8, latin1, cp1252, …).
-- 🌈 **Rainbow text** and a few extra convenience commands (`/mute`, `/unmute`).
+- 🌈 **Rainbow text** and extra convenience commands (`/rainbow`/`/rgb`, `/mute`, `/unmute`).
+- 🎯 **Request pattern and request command buttons** — a per-network regex matches request lines and adds one-click `reqfilled`/`reqdel`/`reqwipe` buttons.
+- 🔇 **Channel mute and per-channel user mute** — silence a whole channel/conversation/network, or only one user's mentions in a channel, via commands or the context menu.
+- ↔️ **Draggable sidebar and userlist splitters** — resize panels without custom CSS; widths are saved per browser and double-click resets to the theme default.
+- ⚙️ **Optional Network settings tab** — show a Network settings entry at the bottom of each network's channel list.
+- 📋 **Copy on select** — automatically copy mouse selections in messages and the displayed channel topic.
+- 🗄️ **Custom retention policy** — per-channel/query cleanup rules that override the global Storage policy.
 
-Everything The Lounge already offers stays intact; the features above are additive and individually toggleable from the server config.
+Everything The Lounge already offers stays intact. FiSH/DH1080 (`fish`), FTP invites (`ftpInvite`), per-nick encoding (`encoding`), and the global SQLite `storagePolicy` are configured in the server `config.js`; request patterns, mutes, splitters, the Network settings tab, Copy on select, and custom retention policies are configured per network or per client and are not server-config toggles.
 
 > ⚠️ **Security note:** FiSH/Blowfish and DH1080 are legacy IRC schemes. DH1080 in particular has **no authentication of the other party**, so it is vulnerable to man-in-the-middle attacks. Treat these features as obfuscation / casual privacy against passive observers, **not** as strong end-to-end encryption.
 
@@ -91,6 +97,7 @@ Open **Network settings → FiSH (Blowfish)**. There you can set:
 
 - **Global key + mode** — a default key applied to the whole network.
 - **Per-channel / per-user keys** — a table of `#channel` or `nick` → key → mode entries.
+- **Exclusions** — an optional list of channels or nicks excluded from global-key encryption, one per line; `*` and `?` wildcards are supported.
 
 ### Enabling the feature
 
@@ -189,35 +196,112 @@ encoding: {
 },
 ```
 
-## 🌈 Extra convenience commands
+## 🌈 Rainbow text
 
 ```text
 /rainbow <text>            Send <text> as colourful rainbow-coloured IRC text
 /rgb <text>                Alias for /rainbow
-/mute [#chan ...]          Mute the current channel, or the listed channels/queries
-/unmute [#chan ...]        Unmute the current channel, or the listed channels/queries
 ```
 
-`/mute` and `/unmute` work even while disconnected and persist across restarts.
+The **Rainbow hotkey** toggle in **Settings → General → Input** controls the `Ctrl+R` shortcut; `/rainbow` and `/rgb` work either way.
+
+## 🎯 Request pattern and request command buttons
+
+Request command buttons are driven by a per-network **Request pattern**: an optional regular expression whose first capture group is the release name. Configure it in the edit-network form (**Network settings → Request pattern**); the field is only shown when editing an existing network. No pattern means no request buttons for that network — the old hardcoded format is gone, so even users of the original site must set a pattern.
+
+When a channel message line matches the pattern (after IRC formatting codes are stripped), The Lounge shows three inline buttons on that line:
+
+- `reqfilled` — sends `!reqfilled <release name>`
+- `reqdel` — sends `!reqdel <release name>`
+- `reqwipe` — sends `!reqwipe <release name>`
+
+Each button asks for confirmation before sending. Buttons appear only in channels (not queries or the network lobby) and also match scrollback already loaded. The edit form rejects patterns that do not compile; an invalid pattern already stored is ignored and silently disables the feature rather than breaking message rendering.
+
+Example patterns (first capture group = release name):
+
+```text
+^\[\s*\d+\.?\]\s+(.+?)\s+von\s+
+^(?:\[REQUEST\]\s*::\s*)?\[\s*\d+\.?\]\s+(.+?)\s+von\s+
+^\[\s*\d+\.?\]\s+(.+?)\s+by\s+
+```
+
+## 🔇 Channel mute and user mute
+
+The Lounge distinguishes two kinds of mute:
+
+- **Channel mute** silences feedback for a whole channel, query, or network: highlight styling, mentions, and notifications are suppressed, and the optional **Hide unread badges on muted channels** setting (Settings → Appearance) also hides its unread counter. Right-click a channel, conversation, or network and choose **Mute channel** / **Mute conversation** / **Mute network**, or use `/mute` for the current target and `/mute #chan ...` for open channels/queries. Muting a network lobby mutes the entire network; revert with `/unmute`.
+- **User mute** is per channel and silences only one user's mentions there. Their messages, joins, parts, and nick changes stay visible, but their mentions produce no highlight styling, notification sound, desktop notification, or Mentions entry. Private queries from that user are untouched. Right-click a nick in the user list or a message line and choose **Mute** or **Unmute**, or use `/mute <nick>` and `/unmute <nick>`; `/mute list users` lists the current channel's muted users. Nicks are matched case-insensitively and you cannot mute yourself.
+
+Channel mutes and user mutes are independent, stored server-side, and persist across restarts. `/mute` and `/unmute` work even while disconnected.
+
+## ↔️ Resizable sidebar and userlist
+
+On desktop, each panel has a draggable splitter on its inner edge: the sidebar's right edge and the userlist's left edge. Drag with the primary mouse button to resize live. Widths are limited to at least 100px and at most half the viewport, and a dragged width overrides panel widths set through the Custom stylesheet.
+
+Each panel's width is saved per browser (device-local, never server-synced). Double-click a splitter to reset that panel to the theme's default width. Mobile keeps the fixed-width slide-out panels with no splitters.
+
+## ⚙️ Network settings tab
+
+Enable **Network settings tab** in **Settings → Appearance → Layout** to show a **Network settings** entry at the bottom of each expanded network's channel list. It opens that network's configuration form. The setting is off by default and is client-side, not a server-config option.
+
+## 📋 Copy on select
+
+Enable **Copy on select** in **Settings → General → Input** (off by default) to automatically copy mouse selections in the chat message list and on the displayed channel topic. Copies use the same formatting as manual copy, including multi-message selections, and double-click/triple-click selections count as mouse selections.
+
+Keyboard selections, text fields (including the chat input and topic editor), the sidebar, the userlist, settings, and right-click interaction do not trigger copying. On plain HTTP the legacy copy fallback is used; if the browser blocks clipboard access the copy fails silently and leaves the selection intact. The preference syncs across sessions like other regular settings and is client-side, not a server-config option.
+
+## 🗄️ Custom retention policy
+
+A **Custom retention policy** lets you set cleanup rules for one channel or query without editing server config, and works even for targets that are not currently open. It is available only when SQLite message storage is active for the logged-in user (and public mode is off); the menu entry is hidden otherwise.
+
+Right-click a channel or conversation (or use its chat-header context menu) and choose **Custom retention policy…**. The popup offers:
+
+- **Enable cleanup** — when off, this target is exempt from all cleanup.
+- **Maximum age (days)** — a positive whole number of days.
+- **Messages to delete** — **Status messages only** (away, back, join, part, mode, ctcp, etc.) or **Everything** (including messages from users).
+
+The popup prefills from the existing custom policy, or from the global **Storage policy** in `config.js` when no override exists. **Save** stores an explicit override even if its values match the current global policy, pinning the target against later config changes; **Cancel** discards edits; **Use global policy** removes the override and is shown only when one exists. Saving may delete existing messages for that target during the next cleanup pass, so shortening retention is not instant.
+
+Precedence and persistence:
+
+- A custom policy fully replaces the global Storage policy for its exact network and case-insensitive channel/query name. A disabled custom policy exempts the target; an enabled custom policy runs even if global cleanup is disabled.
+- The global policy applies to every target without an override. Overridden targets ignore later global config changes until the override is removed.
+- Policies persist in the user config across reloads, restarts, leaving a channel, closing a query, and **Clear history** (clear history deletes messages only). Changes reach other attached sessions live.
+- Policy saves wake the cleaner asynchronously on its next pass; they do not delete synchronously inside the save request.
+
+Global config example:
+
+```js
+storagePolicy: {
+    enabled: true,
+    maxAgeDays: 7,
+    deletionPolicy: "statusOnly", // or "everything"
+},
+```
+
+The CLI cleanup command `thelounge storage clean [user]` (or `node index storage clean [user]` when running from source) honors custom policies too: it runs enabled custom policies even when the global policy is disabled, and only reports that the storage policy is disabled when no global or custom policy is enabled. Vacuum behavior is unchanged.
 
 ## Command quick reference
 
-| Command        | Aliases | Purpose                                |
-| -------------- | ------- | -------------------------------------- |
-| `/blow`        | —       | Set / clear / show a FiSH Blowfish key |
-| `/keyexchange` | `/ke`   | DH1080 key exchange with a user        |
-| `/ftp`         | —       | Show FTP status / send a test invite   |
-| `/ftpinvite`   | —       | Send an FTP `SITE INVITE`              |
-| `/encoding`    | —       | Set a per-nick character encoding      |
-| `/rainbow`     | `/rgb`  | Send rainbow-coloured text             |
-| `/mute`        | —       | Mute a channel or query                |
-| `/unmute`      | —       | Unmute a channel or query              |
+| Command        | Aliases | Purpose                                                                                                  |
+| -------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `/blow`        | —       | Set / clear / show a FiSH Blowfish key                                                                   |
+| `/keyexchange` | `/ke`   | DH1080 key exchange with a user                                                                          |
+| `/ftp`         | —       | Show FTP status / send a test invite                                                                     |
+| `/ftpinvite`   | —       | Send an FTP `SITE INVITE`                                                                                |
+| `/encoding`    | —       | Set a per-nick character encoding                                                                        |
+| `/rainbow`     | `/rgb`  | Send rainbow-coloured text                                                                               |
+| `/mute`        | —       | Mute current channel or listed channels; mute `<nick>` (user mute) or list users with `/mute list users` |
+| `/unmute`      | —       | Unmute current channel, listed channels, or `<nick>`                                                     |
+| `!reqfilled`   | —       | Request button sends `!reqfilled <release name>` (after confirmation)                                    |
+| `!reqdel`      | —       | Request button sends `!reqdel <release name>` (after confirmation)                                       |
+| `!reqwipe`     | —       | Request button sends `!reqwipe <release name>` (after confirmation)                                      |
 
 In addition, all standard The Lounge commands remain available, including `/away`, `/ban`, `/connect`, `/ctcp`, `/disconnect`, `/ignore`, `/ignorelist`, `/invite`, `/join`, `/kick`, `/kill`, `/list`, `/mode`, `/msg`, `/nick`, `/notice`, `/part`, `/quit`, `/raw`, `/rejoin`, `/topic`, `/whois`, plus the client-side `/collapse`, `/expand` and `/search`.
 
 ## Installation and usage
 
-The Lounge requires [Node.js](https://nodejs.org/) v24.11.1 or newer (Node.js v24 LTS or v25+ recommended).
+The Lounge requires [Node.js](https://nodejs.org/) 24 LTS or newer.
 The [Yarn package manager](https://yarnpkg.com/) v4.11.0+ is also recommended.
 If you want to install with npm, `--unsafe-perm` is required for a correct install.
 
@@ -239,13 +323,20 @@ yarn start
 
 When installed like this, the `thelounge` executable is not created. Use `node index <command>` to run commands.
 
-After the first start, edit your `config.js` (in the configured `THELOUNGE_HOME`) to turn the fork features on or off:
+After the first start, edit your `config.js` (in the configured `THELOUNGE_HOME`) to configure the feature flags and global Storage policy:
 
 ```js
 fish:       { enabled: true, allowKeyExchange: true },
 ftpInvite:  { enabled: true },
 encoding:   { enabled: true },
+storagePolicy: {
+    enabled: true,
+    maxAgeDays: 7,
+    deletionPolicy: "statusOnly", // or "everything"
+},
 ```
+
+`fish`, `ftpInvite`, and `encoding` are enabled by default in this fork; set `enabled: false` to hide their UI and reject their commands. `storagePolicy` only applies when SQLite message storage is active; per-channel/query overrides are set from the UI. Request patterns and mutes are not configured in `config.js`.
 
 ⚠️ While it is the most recent codebase, this is not production-ready! Run at your own risk. It is also not recommended to run this as root.
 
