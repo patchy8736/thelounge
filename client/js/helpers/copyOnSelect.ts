@@ -1,11 +1,8 @@
-export type CopyOnSelectEvent = {
-	type: string;
-	button: number;
-	detail?: number;
-};
+export type CopyOnSelectFormat = "plain" | "formatted";
 
 export type CopyOnSelectRegion = {
 	contains(node: Node | null): boolean;
+	format: CopyOnSelectFormat;
 };
 
 export type CopyOnSelectSelection = {
@@ -15,15 +12,17 @@ export type CopyOnSelectSelection = {
 };
 
 export type CopyOnSelectInput = {
-	event: CopyOnSelectEvent;
-	// True only when the gesture began with a primary-button mousedown.
-	mouseInitiated: boolean;
 	selection: CopyOnSelectSelection | null;
 	allowedRegions: readonly CopyOnSelectRegion[];
 };
 
+export type CopyOnSelectResult = {
+	text: string;
+	format: CopyOnSelectFormat;
+};
+
 function isElement(node: Node | null): node is Element {
-	return node !== null && node.nodeType === 1;
+	return node !== null && typeof Element !== "undefined" && node instanceof Element;
 }
 
 function isEditableNode(node: Node | null): boolean {
@@ -54,42 +53,38 @@ function isEditableNode(node: Node | null): boolean {
 	return false;
 }
 
-function isSelectionInAllowedRegion(
+function findMatchingRegion(
 	selection: CopyOnSelectSelection,
 	allowedRegions: readonly CopyOnSelectRegion[]
-): boolean {
+): CopyOnSelectRegion | null {
 	if (!selection.anchorNode || !selection.focusNode) {
-		return false;
-	}
-
-	if (isEditableNode(selection.anchorNode) || isEditableNode(selection.focusNode)) {
-		return false;
-	}
-
-	return allowedRegions.some(
-		(region) => region.contains(selection.anchorNode) && region.contains(selection.focusNode)
-	);
-}
-
-export function getCopyOnSelectText(input: CopyOnSelectInput): string | null {
-	if (
-		!input.mouseInitiated ||
-		input.event.type !== "mouseup" ||
-		input.event.button !== 0 ||
-		(input.event.detail ?? 1) < 1
-	) {
 		return null;
 	}
 
+	if (isEditableNode(selection.anchorNode) || isEditableNode(selection.focusNode)) {
+		return null;
+	}
+
+	return (
+		allowedRegions.find(
+			(region) =>
+				region.contains(selection.anchorNode) && region.contains(selection.focusNode)
+		) ?? null
+	);
+}
+
+export function getCopyOnSelectSelection(input: CopyOnSelectInput): CopyOnSelectResult | null {
 	const {selection} = input;
 
 	if (!selection || selection.text.length === 0) {
 		return null;
 	}
 
-	if (!isSelectionInAllowedRegion(selection, input.allowedRegions)) {
+	const region = findMatchingRegion(selection, input.allowedRegions);
+
+	if (!region) {
 		return null;
 	}
 
-	return selection.text;
+	return {text: selection.text, format: region.format};
 }

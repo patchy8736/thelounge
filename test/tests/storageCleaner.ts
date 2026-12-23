@@ -7,7 +7,11 @@ import Chan, {type Channel} from "../../server/models/chan.js";
 import Msg from "../../server/models/msg.js";
 import Network from "../../server/models/network.js";
 import SqliteMessageStorage from "../../server/plugins/messageStorage/sqlite.js";
-import {StorageCleaner, createStorageCleaner} from "../../server/storageCleaner.js";
+import {
+	StorageCleaner,
+	createStorageCleaner,
+	type CustomRetentionPolicyNetwork,
+} from "../../server/storageCleaner.js";
 import {MessageType} from "../../shared/types/msg.js";
 import {ChanType} from "../../shared/types/chan.js";
 
@@ -316,6 +320,44 @@ describe("StorageCleaner enforcement", function () {
 
 		expect(deleted).to.equal(1);
 		expect(await messageTexts("net1", "#mixed")).to.deep.equal([]);
+	});
+
+	it("resolves custom policies from networks loaded after cleaner construction", async function () {
+		Config.values.storagePolicy = {
+			enabled: true,
+			maxAgeDays: 1,
+			deletionPolicy: "everything",
+		};
+		const networks: CustomRetentionPolicyNetwork[] = [];
+		await addMessage("net1", "#override", 5, "kept");
+		await addMessage("net1", "#other", 5, "cleaned");
+
+		const cleaner = new StorageCleaner(store, () => networks);
+		networks.push({
+			uuid: "net1",
+			customRetentionPolicies: {
+				"#override": {
+					enabled: false,
+					maxAgeDays: 1,
+					deletionPolicy: "everything",
+				},
+			},
+		});
+		const deleted = await cleaner.runDeletesNoLimit();
+
+		expect(deleted).to.equal(1);
+		expect(await messageTexts("net1", "#override")).to.deep.equal(["kept"]);
+		expect(await messageTexts("net1", "#other")).to.deep.equal([]);
+	});
+
+	it("fails fast on an invalid global deletion policy", function () {
+		Config.values.storagePolicy = {
+			enabled: true,
+			maxAgeDays: 1,
+			deletionPolicy: "invalid" as never,
+		};
+
+		expect(() => new StorageCleaner(store, [])).to.throw(/Invalid deletion policy "invalid"/);
 	});
 
 	it("wakes asynchronously for the next pass after a policy change", async function () {

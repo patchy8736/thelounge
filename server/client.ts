@@ -153,14 +153,7 @@ class Client {
 		if (!Config.values.public && this.config.log) {
 			if (Config.values.messageStorage.includes("sqlite")) {
 				this.messageProvider = new SqliteMessageStorage(this.name);
-				this.storageCleaner = new StorageCleaner(this.messageProvider, this.networks);
-
-				if (this.storageCleaner.hasEnabledPolicy()) {
-					log.info(
-						`Activating storage cleaner. Policy: ${Config.values.storagePolicy.deletionPolicy}. MaxAge: ${Config.values.storagePolicy.maxAgeDays} days`
-					);
-					this.storageCleaner.start();
-				}
+				this.storageCleaner = new StorageCleaner(this.messageProvider, () => this.networks);
 
 				this.messageStorage.push(this.messageProvider);
 			}

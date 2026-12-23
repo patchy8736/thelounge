@@ -4,6 +4,7 @@ import ClientManager from "../clientManager.js";
 import Utils from "./utils.js";
 import SqliteMessageStorage from "../plugins/messageStorage/sqlite.js";
 import {createStorageCleaner} from "../storageCleaner.js";
+import type {UserConfig} from "../client.js";
 
 const program = new Command("storage").description(
 	"various utilities related to the message storage"
@@ -56,7 +57,9 @@ async function runMigrations(user?: string) {
 async function migrateUser(manager: ClientManager, user: string) {
 	log.info("handling user", user);
 
-	if (!isUserLogEnabled(manager, user)) {
+	const conf = readUserConfig(manager, user);
+
+	if (!isUserLogEnabled(conf)) {
 		log.info("logging disabled for user", user, ". Skipping");
 		return;
 	}
@@ -67,20 +70,19 @@ async function migrateUser(manager: ClientManager, user: string) {
 	log.info("user", user, "migrated successfully");
 }
 
-function readUserConfig(manager: ClientManager, user: string) {
+function readUserConfig(manager: ClientManager, user: string): UserConfig | null {
 	const conf = manager.readUserConfig(user);
 
 	if (!conf) {
 		log.error("Could not open user configuration of", user);
-		return false;
+		return null;
 	}
 
 	return conf;
 }
 
-function isUserLogEnabled(manager: ClientManager, user: string): boolean {
-	const conf = readUserConfig(manager, user);
-	return conf ? conf.log : false;
+function isUserLogEnabled(conf: UserConfig | null): conf is UserConfig & {log: true} {
+	return Boolean(conf?.log);
 }
 
 async function runCleaning(user: string) {
@@ -107,7 +109,7 @@ async function cleanUser(manager: ClientManager, user: string) {
 
 	const conf = readUserConfig(manager, user);
 
-	if (!conf || !conf.log) {
+	if (!isUserLogEnabled(conf)) {
 		log.info("logging disabled for user", user, ". Skipping");
 		return;
 	}

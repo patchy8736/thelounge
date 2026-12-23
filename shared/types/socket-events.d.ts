@@ -60,7 +60,12 @@ interface ServerToClientEvents {
 
 	"mute:changed": EventHandler<{target: number; status: boolean}>;
 	"pin:changed": EventHandler<{target: number; status: boolean}>;
-	"policy:changed": EventHandler<{target: number; policy: StoragePolicy | null}>;
+	"policy:changed": EventHandler<{
+		target: number;
+		network: string;
+		channel: string;
+		policy: StoragePolicy | null;
+	}>;
 
 	names: EventHandler<{id: number; users: SharedUser[]}>;
 

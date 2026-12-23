@@ -1,3 +1,8 @@
+function isFirefox(): boolean {
+	// Check if InstallTrigger exists as a property on window (Firefox-specific)
+	return "InstallTrigger" in window;
+}
+
 function appendCopyHack(chat: HTMLDivElement, fragment: DocumentFragment): HTMLDivElement {
 	const div = document.createElement("div");
 
@@ -8,10 +13,13 @@ function appendCopyHack(chat: HTMLDivElement, fragment: DocumentFragment): HTMLD
 	return div;
 }
 
+function createCopyHack(chat: HTMLDivElement, range: Range): HTMLDivElement {
+	return appendCopyHack(chat, range.cloneContents());
+}
+
 export default function (chat: HTMLDivElement) {
 	// Disable in Firefox as it already copies flex text correctly
-	// Check if InstallTrigger exists as a property on window (Firefox-specific)
-	if ("InstallTrigger" in window) {
+	if (isFirefox()) {
 		return;
 	}
 
@@ -27,8 +35,7 @@ export default function (chat: HTMLDivElement) {
 	}
 
 	const range = selection.getRangeAt(0);
-	const documentFragment = range.cloneContents();
-	const div = appendCopyHack(chat, documentFragment);
+	const div = createCopyHack(chat, range);
 
 	selection.selectAllChildren(div);
 
@@ -52,7 +59,7 @@ export function getFormattedSelectionText(chat: HTMLDivElement): string {
 
 	if (
 		!text ||
-		"InstallTrigger" in window ||
+		isFirefox() ||
 		selection.rangeCount === 0 ||
 		selection.anchorNode === selection.focusNode
 	) {
@@ -60,7 +67,7 @@ export function getFormattedSelectionText(chat: HTMLDivElement): string {
 	}
 
 	const range = selection.getRangeAt(0);
-	const div = appendCopyHack(chat, range.cloneContents());
+	const div = createCopyHack(chat, range);
 	const hackedText = div.innerText;
 
 	chat.removeChild(div);

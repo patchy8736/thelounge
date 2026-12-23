@@ -48,7 +48,7 @@
 						v-else
 						:title="plainTopic"
 						:class="{topic: true, empty: !channel.topic}"
-						data-copy-on-select
+						data-copy-on-select="plain"
 						@dblclick="editTopic"
 						><ParsedMessage
 							v-if="channel.topic"
@@ -168,7 +168,7 @@ import type {ClientNetwork, ClientChan} from "../js/types";
 import {useStore} from "../js/store";
 import {SpecialChanType, ChanType} from "../../shared/types/chan";
 import parseStyle from "../js/helpers/ircmessageparser/parseStyle";
-import {getCopyOnSelectText} from "../js/helpers/copyOnSelect";
+import {getCopyOnSelectSelection} from "../js/helpers/copyOnSelect";
 import {copyText, getFormattedSelectionText} from "../js/clipboard";
 
 export default defineComponent({
@@ -212,7 +212,12 @@ export default defineComponent({
 			const mouseInitiated = copySelectMouseDown;
 			copySelectMouseDown = false;
 
-			if (!store.state.settings.copyOnSelect || !chatContainer.value) {
+			if (
+				!store.state.settings.copyOnSelect ||
+				!chatContainer.value ||
+				event.button !== 0 ||
+				!mouseInitiated
+			) {
 				return;
 			}
 
@@ -222,25 +227,34 @@ export default defineComponent({
 				return;
 			}
 
-			const rawText = getCopyOnSelectText({
-				event: {type: event.type, button: event.button, detail: event.detail},
-				mouseInitiated,
+			const selected = getCopyOnSelectSelection({
 				selection: {
 					text: selection.toString(),
 					anchorNode: selection.anchorNode,
 					focusNode: selection.focusNode,
 				},
 				allowedRegions: Array.from(
-					chatContainer.value.querySelectorAll("[data-copy-on-select]")
-				),
+					chatContainer.value.querySelectorAll<HTMLElement>("[data-copy-on-select]")
+				).map((element) => ({
+					contains: (node: Node | null) => element.contains(node),
+					format:
+						element.dataset.copyOnSelect === "formatted"
+							? ("formatted" as const)
+							: ("plain" as const),
+				})),
 			});
 
-			if (rawText === null) {
+			if (!selected) {
+				return;
+			}
+
+			if (selected.format === "plain") {
+				void copyText(selected.text);
 				return;
 			}
 
 			const chatEl = chatContainer.value.querySelector<HTMLDivElement>(".chat");
-			const text = (chatEl && getFormattedSelectionText(chatEl)) || rawText;
+			const text = (chatEl && getFormattedSelectionText(chatEl)) || selected.text;
 
 			void copyText(text);
 		};
