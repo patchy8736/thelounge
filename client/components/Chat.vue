@@ -1,5 +1,13 @@
 <template>
-	<div id="chat-container" class="window" :data-current-channel="channel.name" lang="">
+	<div
+		id="chat-container"
+		ref="chatContainer"
+		class="window"
+		:data-current-channel="channel.name"
+		lang=""
+		@mousedown="onCopyOnSelectMouseDown"
+		@mouseup="onCopyOnSelectMouseUp"
+	>
 		<div
 			id="chat"
 			:class="{
@@ -40,6 +48,7 @@
 						v-else
 						:title="plainTopic"
 						:class="{topic: true, empty: !channel.topic}"
+						data-copy-on-select
 						@dblclick="editTopic"
 						><ParsedMessage
 							v-if="channel.topic"
@@ -159,6 +168,8 @@ import type {ClientNetwork, ClientChan} from "../js/types";
 import {useStore} from "../js/store";
 import {SpecialChanType, ChanType} from "../../shared/types/chan";
 import parseStyle from "../js/helpers/ircmessageparser/parseStyle";
+import {getCopyOnSelectText} from "../js/helpers/copyOnSelect";
+import {copyText, getFormattedSelectionText} from "../js/clipboard";
 
 export default defineComponent({
 	name: "Chat",
@@ -190,6 +201,49 @@ export default defineComponent({
 
 		const messageList = ref<typeof MessageListType.value>(MessageListType.value);
 		const topicInput = ref<HTMLInputElement | null>(null);
+		const chatContainer = ref<HTMLDivElement | null>(null);
+		let copySelectMouseDown = false;
+
+		const onCopyOnSelectMouseDown = (event: MouseEvent) => {
+			copySelectMouseDown = event.button === 0;
+		};
+
+		const onCopyOnSelectMouseUp = (event: MouseEvent) => {
+			const mouseInitiated = copySelectMouseDown;
+			copySelectMouseDown = false;
+
+			if (!store.state.settings.copyOnSelect || !chatContainer.value) {
+				return;
+			}
+
+			const selection = window.getSelection();
+
+			if (!selection) {
+				return;
+			}
+
+			const rawText = getCopyOnSelectText({
+				event: {type: event.type, button: event.button, detail: event.detail},
+				mouseInitiated,
+				selection: {
+					text: selection.toString(),
+					anchorNode: selection.anchorNode,
+					focusNode: selection.focusNode,
+				},
+				allowedRegions: Array.from(
+					chatContainer.value.querySelectorAll("[data-copy-on-select]")
+				),
+			});
+
+			if (rawText === null) {
+				return;
+			}
+
+			const chatEl = chatContainer.value.querySelector<HTMLDivElement>(".chat");
+			const text = (chatEl && getFormattedSelectionText(chatEl)) || rawText;
+
+			void copyText(text);
+		};
 
 		const plainTopic = computed(() => {
 			const topic = props.channel.topic;
@@ -305,6 +359,9 @@ export default defineComponent({
 			store,
 			messageList,
 			MessageListType,
+			chatContainer,
+			onCopyOnSelectMouseDown,
+			onCopyOnSelectMouseUp,
 			topicInput,
 			plainTopic,
 			specialComponent,

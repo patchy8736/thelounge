@@ -171,6 +171,9 @@ const defaultConfig = {
 	showInputNick: {
 		default: true,
 	},
+	copyOnSelect: {
+		default: false,
+	},
 	disableMutedUnread: {
 		default: false,
 	},

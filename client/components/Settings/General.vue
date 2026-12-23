@@ -21,6 +21,12 @@
 		<!-- Input -->
 		<SettingCard title="Input">
 			<SettingToggle
+				name="copyOnSelect"
+				label="Copy on select"
+				description="Automatically copy text selected with the mouse in messages and the channel topic"
+				:checked="store.state.settings.copyOnSelect"
+			/>
+			<SettingToggle
 				name="enableReplyToMessage"
 				label="Reply button"
 				description="Show a reply button on messages. Uses IRCv3 replies where the server supports them."
