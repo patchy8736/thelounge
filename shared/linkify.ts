@@ -1,4 +1,4 @@
-import LinkifyIt, {Match, type Validate} from "linkify-it";
+import {LinkifyIt, Match, type SchemaOpts} from "linkify-it";
 import tlds from "tlds/index.json" with {type: "json"};
 
 export type LinkPart = {
@@ -7,7 +7,7 @@ export type LinkPart = {
 	link: string;
 };
 
-const linkify = LinkifyIt().tlds(tlds).tlds("onion", true);
+const linkify = new LinkifyIt({fuzzyLink: true, urlAuth: true}).tlds(tlds).tlds("onion", true);
 
 // Known schemes to detect in text
 const commonSchemes = [
@@ -27,12 +27,16 @@ const commonSchemes = [
 	"gemini",
 ];
 
+type LinkifyInternals = {__schemas__: Record<string, SchemaOpts>};
+
 for (const schema of commonSchemes) {
-	linkify.add(schema + ":", "http:");
+	linkify.add(schema + ":", {
+		...(linkify as unknown as LinkifyInternals).__schemas__["http:"],
+	});
 }
 
 linkify.add("web+", {
-	validate(text: string, pos: number, self: LinkifyIt.LinkifyIt) {
+	validate(text: string, pos: number, self: LinkifyIt) {
 		const webSchemaRe = /^[a-z]+:/gi;
 
 		if (!webSchemaRe.test(text.slice(pos))) {
@@ -59,8 +63,7 @@ linkify.add("web+", {
 // We take the validation logic from linkify and just add our own
 // normalizer.
 linkify.add("//", {
-	validate: (linkify as unknown as {__schemas__: Record<string, {validate: Validate}>})
-		.__schemas__["//"].validate,
+	validate: (linkify as unknown as LinkifyInternals).__schemas__["//"].validate,
 	normalize(match) {
 		match.schema = ""; // this counts as not having a schema
 		match.url = "http:" + match.url;

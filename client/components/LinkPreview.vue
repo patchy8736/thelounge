@@ -113,8 +113,7 @@
 						<pre class="prefetch-error"
 							>{{ link.message }}
 
-</pre
-						>
+</pre>
 					</div>
 
 					<button
