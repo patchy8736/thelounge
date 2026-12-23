@@ -372,6 +372,7 @@ class Client {
 
 			requestPattern: String(args.requestPattern || ""),
 			encodingMap: args.encodingMap || {},
+			customRetentionPolicies: args.customRetentionPolicies || {},
 		});
 	}
 

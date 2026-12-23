@@ -6,7 +6,7 @@ import {SharedMsg, LinkPreview} from "./msg.js";
 import {SharedUser} from "./user.js";
 import {SharedChangelogData} from "./changelog.js";
 import {SharedConfiguration, LockedSharedConfiguration} from "./config.js";
-import {SearchResponse, SearchQuery} from "./storage.js";
+import {SearchResponse, SearchQuery, StoragePolicy} from "./storage.js";
 
 type Session = {
 	current: boolean;
@@ -60,6 +60,7 @@ interface ServerToClientEvents {
 
 	"mute:changed": EventHandler<{target: number; status: boolean}>;
 	"pin:changed": EventHandler<{target: number; status: boolean}>;
+	"policy:changed": EventHandler<{target: number; policy: StoragePolicy | null}>;
 
 	names: EventHandler<{id: number; users: SharedUser[]}>;
 
@@ -163,6 +164,7 @@ interface ClientToServerEvents {
 
 	"mute:change": EventHandler<{target: number; setMutedTo: boolean}>;
 	"pin:change": EventHandler<{target: number; setPinnedTo: boolean}>;
+	"policy:set": EventHandler<{target: number; policy: StoragePolicy | null}>;
 
 	"push:register": EventHandler<PushSubscriptionJSON>;
 	"push:unregister": NoPayloadEventHandler;

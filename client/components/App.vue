@@ -12,6 +12,7 @@
 		<ImageViewer ref="imageViewer" />
 		<ContextMenu ref="contextMenu" />
 		<ConfirmDialog ref="confirmDialog" />
+		<CustomRetentionPolicyDialog />
 		<UploadConfirmDialog />
 		<div id="upload-overlay"></div>
 	</div>
@@ -29,6 +30,7 @@ import Sidebar from "./Sidebar.vue";
 import ImageViewer from "./ImageViewer.vue";
 import ContextMenu from "./ContextMenu.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import CustomRetentionPolicyDialog from "./CustomRetentionPolicyDialog.vue";
 import UploadConfirmDialog from "./UploadConfirmDialog.vue";
 import Mentions from "./Mentions.vue";
 import {
@@ -55,6 +57,7 @@ export default defineComponent({
 		ImageViewer,
 		ContextMenu,
 		ConfirmDialog,
+		CustomRetentionPolicyDialog,
 		UploadConfirmDialog,
 		Mentions,
 	},

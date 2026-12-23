@@ -174,7 +174,63 @@ describe("Network", function () {
 				ftpTls: false,
 				ftpUsername: "",
 				requestPattern: "",
+				customRetentionPolicies: {},
 			});
+		});
+
+		it("should round-trip custom retention policies", function () {
+			const statusOnly = {
+				enabled: true,
+				maxAgeDays: 30,
+				deletionPolicy: "statusOnly" as const,
+			};
+			const everything = {
+				enabled: false,
+				maxAgeDays: 7,
+				deletionPolicy: "everything" as const,
+			};
+			const network = new Network({
+				customRetentionPolicies: {
+					"#TheLounge": statusOnly,
+					Alice: everything,
+					"#invalid": {
+						enabled: true,
+						maxAgeDays: 0,
+						deletionPolicy: "everything",
+					} as never,
+				},
+			});
+
+			const exported = network.export();
+
+			expect(exported.customRetentionPolicies).to.deep.equal({
+				"#thelounge": statusOnly,
+				alice: everything,
+			});
+
+			const reimported = new Network({
+				customRetentionPolicies: exported.customRetentionPolicies,
+			});
+
+			expect(reimported.export().customRetentionPolicies).to.deep.equal({
+				"#thelounge": statusOnly,
+				alice: everything,
+			});
+		});
+
+		it("should keep custom retention policies independent per network", function () {
+			const policy = {
+				enabled: true,
+				maxAgeDays: 14,
+				deletionPolicy: "statusOnly" as const,
+			};
+			const networkOne = new Network({
+				customRetentionPolicies: {"#shared": policy},
+			});
+			const networkTwo = new Network();
+
+			expect(networkOne.export().customRetentionPolicies).to.deep.equal({"#shared": policy});
+			expect(networkTwo.export().customRetentionPolicies).to.deep.equal({});
 		});
 
 		it("should encrypt credentials when THE_LOUNGE_SECRET is set", function () {
@@ -514,10 +570,26 @@ describe("Network", function () {
 					"name",
 					"requestPattern",
 					"serverOptions",
-					"uuid"
+					"uuid",
+					"customRetentionPolicies"
 				);
 
 			expect(clone.status).to.be.an("object").that.has.all.keys("connected", "secure");
+		});
+
+		it("should include custom retention policies", function () {
+			const policy = {
+				enabled: true,
+				maxAgeDays: 3,
+				deletionPolicy: "everything" as const,
+			};
+			const network = new Network({
+				customRetentionPolicies: {"#thelounge": policy},
+			});
+
+			expect(network.getFilteredClone().customRetentionPolicies).to.deep.equal({
+				"#thelounge": policy,
+			});
 		});
 	});
 

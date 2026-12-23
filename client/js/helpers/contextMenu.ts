@@ -31,7 +31,8 @@ export type ContextMenuItem =
 
 export function generateChannelContextMenu(
 	channel: ClientChan,
-	network: ClientNetwork
+	network: ClientNetwork,
+	store: TypedStore
 ): ContextMenuItem[] {
 	const closeChannel = useCloseChannel(channel);
 
@@ -183,6 +184,22 @@ export function generateChannelContextMenu(
 				},
 			}
 		);
+	}
+
+	if (
+		(channel.type === ChanType.CHANNEL || channel.type === ChanType.QUERY) &&
+		store.state.serverConfiguration &&
+		!store.state.serverConfiguration.public &&
+		store.state.serverConfiguration.sqliteActive
+	) {
+		items.push({
+			label: "Custom retention policy…",
+			type: "item",
+			class: "retention-policy",
+			action() {
+				eventbus.emit("custom-retention-policy", {channel, network});
+			},
+		});
 	}
 
 	if (channel.type === ChanType.CHANNEL || channel.type === ChanType.QUERY) {
