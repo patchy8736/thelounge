@@ -120,6 +120,7 @@ class Client {
 	highlightRegex!: RegExp | null;
 	highlightExceptionRegex!: RegExp | null;
 	messageProvider?: SqliteMessageStorage;
+	storageCleaner?: StorageCleaner;
 	massEventAggregator!: MassEventAggregator;
 
 	fileHash!: string;
@@ -152,13 +153,13 @@ class Client {
 		if (!Config.values.public && this.config.log) {
 			if (Config.values.messageStorage.includes("sqlite")) {
 				this.messageProvider = new SqliteMessageStorage(this.name);
+				this.storageCleaner = new StorageCleaner(this.messageProvider, this.networks);
 
-				if (Config.values.storagePolicy.enabled) {
+				if (this.storageCleaner.hasEnabledPolicy()) {
 					log.info(
 						`Activating storage cleaner. Policy: ${Config.values.storagePolicy.deletionPolicy}. MaxAge: ${Config.values.storagePolicy.maxAgeDays} days`
 					);
-					const cleaner = new StorageCleaner(this.messageProvider);
-					cleaner.start();
+					this.storageCleaner.start();
 				}
 
 				this.messageStorage.push(this.messageProvider);
@@ -212,6 +213,11 @@ class Client {
 		}
 
 		(this.config.networks || []).forEach((network) => this.connectToNetwork(network, true));
+
+		if (this.storageCleaner?.isStopped && this.storageCleaner.hasEnabledPolicy()) {
+			log.info("Activating storage cleaner with custom retention policies.");
+			this.storageCleaner.start();
+		}
 
 		// Networks are stored directly in the client object
 		// We don't need to keep it in the config object
@@ -883,9 +889,15 @@ class Client {
 			network.destroy();
 		});
 
+		this.storageCleaner?.stop();
+
 		for (const messageStorage of this.messageStorage) {
 			messageStorage.close().catch((e) => log.error(e));
 		}
+	}
+
+	wakeStorageCleaner() {
+		this.storageCleaner?.wake();
 	}
 
 	clientAttach(socketId: string, token: string) {

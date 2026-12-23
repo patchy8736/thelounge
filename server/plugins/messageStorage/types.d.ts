@@ -4,10 +4,17 @@ import {Network} from "../../models/network.js";
 import {SearchQuery, SearchResponse} from "../../../shared/types/storage.js";
 import type {MessageType} from "../../../shared/types/msg.js";
 
+export type DeletionTarget = {
+	network: string;
+	channel: string;
+};
+
 export type DeletionRequest = {
 	olderThanDays: number;
 	messageTypes: MessageType[] | null; // null means no restriction
 	limit: number; // -1 means unlimited
+	target?: DeletionTarget;
+	excludeTargets?: DeletionTarget[];
 };
 
 interface MessageStorage {
