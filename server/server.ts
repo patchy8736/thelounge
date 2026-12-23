@@ -959,6 +959,7 @@ function initializeClient(
 			}
 
 			client.save();
+			client.wakeStorageCleaner();
 		});
 	}
 

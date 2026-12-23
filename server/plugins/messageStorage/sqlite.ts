@@ -689,6 +689,22 @@ class SqliteMessageStorage implements SearchableMessageStorage {
 			params.push(...req.messageTypes);
 		}
 
+		if (req.target) {
+			sql += "and network = ? and channel = ?\n";
+			params.push(req.target.network, req.target.channel.toLowerCase());
+		}
+
+		if (req.excludeTargets && req.excludeTargets.length > 0) {
+			const clauses = req.excludeTargets
+				.map(() => "(network = ? and channel = ?)")
+				.join(" or ");
+			sql += `and not (${clauses})\n`;
+
+			for (const target of req.excludeTargets) {
+				params.push(target.network, target.channel.toLowerCase());
+			}
+		}
+
 		sql += "order by time asc\n";
 		sql += "limit ?\n";
 		params.push(req.limit);
