@@ -27,6 +27,7 @@ import packages from "./plugins/packages/index.js";
 import {NetworkWithIrcFramework} from "./models/network.js";
 import Utils from "./command-line/utils.js";
 import {validateStoragePolicy} from "./utils/storagePolicy.js";
+import {normalizeRetentionKey} from "../shared/retention.js";
 import type {
 	ClientToServerEvents,
 	ServerToClientEvents,
@@ -927,6 +928,10 @@ function initializeClient(
 		});
 
 		socket.on("policy:set", (data) => {
+			if (Config.values.public || !client.messageProvider) {
+				return;
+			}
+
 			if (!_.isPlainObject(data) || typeof data.target !== "number") {
 				return;
 			}
@@ -954,6 +959,8 @@ function initializeClient(
 			for (const attachedClient of Object.keys(client.attachedClients)) {
 				manager!.sockets.in(attachedClient).emit("policy:changed", {
 					target: data.target,
+					network: network.uuid,
+					channel: normalizeRetentionKey(chan.name),
 					policy,
 				});
 			}

@@ -1,5 +1,6 @@
 import {expect} from "chai";
 import {validateStoragePolicy} from "../../server/utils/storagePolicy.js";
+import {normalizeRetentionKey} from "../../shared/retention.js";
 
 describe("Storage policy validation", function () {
 	it("accepts valid statusOnly and everything policies", function () {
@@ -78,6 +79,11 @@ describe("Storage policy validation", function () {
 				`maxAgeDays=${String(maxAgeDays)}`
 			).to.equal(null);
 		}
+	});
+
+	it("normalizes retention target keys consistently", function () {
+		expect(normalizeRetentionKey("  #MiXeD  ")).to.equal("#mixed");
+		expect(normalizeRetentionKey("Alice")).to.equal("alice");
 	});
 
 	it("rejects unknown deletion policies", function () {

@@ -4,6 +4,7 @@ import {DeletionRequest, DeletionTarget} from "./plugins/messageStorage/types.js
 import log from "./log.js";
 import {MessageType} from "../shared/types/msg.js";
 import type {StoragePolicy} from "../shared/types/storage.js";
+import {normalizeRetentionKey} from "../shared/retention.js";
 
 const status_types = [
 	MessageType.AWAY,
@@ -29,6 +30,9 @@ export type CustomRetentionPolicyNetwork = {
 	customRetentionPolicies?: Record<string, StoragePolicy>;
 };
 
+export type StorageCleanerNetworks =
+	readonly CustomRetentionPolicyNetwork[] | (() => readonly CustomRetentionPolicyNetwork[]);
+
 type CustomTarget = DeletionTarget & {
 	policy: StoragePolicy;
 };
@@ -39,23 +43,23 @@ export class StorageCleaner {
 	ticker?: ReturnType<typeof setTimeout>;
 	errCount: number;
 	isStopped: boolean;
-	networks: readonly CustomRetentionPolicyNetwork[];
+	private readonly getNetworks: () => readonly CustomRetentionPolicyNetwork[];
 	private isRunning = false;
 	private wakePending = false;
 
-	constructor(db: SqliteMessageStorage, networks: readonly CustomRetentionPolicyNetwork[] = []) {
+	constructor(db: SqliteMessageStorage, networks: StorageCleanerNetworks = []) {
 		this.errCount = 0;
 		this.isStopped = true;
 		this.db = db;
 		this.limit = 200;
-		this.networks = networks;
-		getMessageTypes(Config.values.storagePolicy);
+		this.getNetworks = typeof networks === "function" ? networks : () => networks;
+		assertValidStoragePolicy(Config.values.storagePolicy);
 	}
 
 	private getCustomTargets(): CustomTarget[] {
 		const targets = new Map<string, CustomTarget>();
 
-		for (const network of this.networks) {
+		for (const network of this.getNetworks()) {
 			const policies = network.customRetentionPolicies;
 
 			if (!policies) {
@@ -63,7 +67,7 @@ export class StorageCleaner {
 			}
 
 			for (const [rawChannel, policy] of Object.entries(policies)) {
-				const channel = rawChannel.trim().toLowerCase();
+				const channel = normalizeRetentionKey(rawChannel);
 
 				if (!channel || !policy) {
 					continue;
@@ -218,29 +222,31 @@ export class StorageCleaner {
 		}, ms);
 	}
 
-	start() {
+	private ensureRunning(wakeIfRunning: boolean): void {
 		if (!this.hasEnabledPolicy()) {
-			return;
-		}
+			if (wakeIfRunning) {
+				this.stop();
+			}
 
-		this.isStopped = false;
-		this.schedule(0);
-	}
-
-	wake() {
-		if (!this.hasEnabledPolicy()) {
-			this.stop();
 			return;
 		}
 
 		this.isStopped = false;
 
-		if (this.isRunning) {
+		if (wakeIfRunning && this.isRunning) {
 			this.wakePending = true;
 			return;
 		}
 
 		this.schedule(0);
+	}
+
+	start() {
+		this.ensureRunning(false);
+	}
+
+	wake() {
+		this.ensureRunning(true);
 	}
 
 	stop() {
@@ -265,6 +271,11 @@ export function createStorageCleaner(
 	userConfig?: StorageCleanerUserConfig | false | null
 ): StorageCleaner {
 	return new StorageCleaner(db, userConfig ? userConfig.networks || [] : []);
+}
+
+function assertValidStoragePolicy(policy: StoragePolicy): void {
+	// Fail fast on an invalid global deletionPolicy instead of waiting for the first cleanup pass.
+	getMessageTypes(policy);
 }
 
 function getMessageTypes(policy: StoragePolicy): MessageType[] | null {

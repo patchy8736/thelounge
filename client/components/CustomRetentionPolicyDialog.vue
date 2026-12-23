@@ -331,6 +331,7 @@ import socket from "../js/socket";
 import {useStore} from "../js/store";
 import type {ClientChan, ClientNetwork} from "../js/types";
 import type {StoragePolicy} from "../../shared/types/storage";
+import {normalizeRetentionKey} from "../../shared/retention";
 import {computed, defineComponent, onMounted, onUnmounted, ref} from "vue";
 
 type RetentionPolicyDialogTarget = {
@@ -363,7 +364,7 @@ export default defineComponent({
 			const policies = target.value.network.customRetentionPolicies || {};
 			return Object.prototype.hasOwnProperty.call(
 				policies,
-				target.value.channel.name.toLowerCase()
+				normalizeRetentionKey(target.value.channel.name)
 			);
 		});
 
@@ -371,7 +372,7 @@ export default defineComponent({
 			target.value = incoming;
 
 			const policies = incoming.network.customRetentionPolicies || {};
-			const existing = policies[incoming.channel.name.toLowerCase()];
+			const existing = policies[normalizeRetentionKey(incoming.channel.name)];
 			const globalPolicy: StoragePolicy = store.state.serverConfiguration?.storagePolicy ?? {
 				enabled: false,
 				maxAgeDays: 7,

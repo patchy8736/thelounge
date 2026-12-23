@@ -1,16 +1,18 @@
 import socket from "../socket";
 import {store} from "../store";
+import {normalizeRetentionKey} from "../../../shared/retention";
 
 socket.on("policy:changed", (response) => {
-	const {target, policy} = response;
-	const netChan = store.getters.findChannel(target);
+	const {target, network: networkUuid, channel, policy} = response;
+	const network =
+		store.getters.findChannel(target)?.network ?? store.getters.findNetwork(networkUuid);
 
-	if (!netChan) {
+	if (!network) {
 		return;
 	}
 
-	const key = netChan.channel.name.toLowerCase();
-	const policies = {...(netChan.network.customRetentionPolicies || {})};
+	const key = normalizeRetentionKey(channel);
+	const policies = {...(network.customRetentionPolicies || {})};
 
 	if (policy === null) {
 		delete policies[key];
@@ -18,5 +20,5 @@ socket.on("policy:changed", (response) => {
 		policies[key] = policy;
 	}
 
-	netChan.network.customRetentionPolicies = policies;
+	network.customRetentionPolicies = policies;
 });

@@ -14,6 +14,7 @@ import {ChanType} from "../../shared/types/chan.js";
 import {SharedNetwork} from "../../shared/types/network.js";
 import type {StoragePolicy} from "../../shared/types/storage.js";
 import {validateStoragePolicy} from "../utils/storagePolicy.js";
+import {normalizeRetentionKey} from "../../shared/retention.js";
 import {encrypt, decrypt} from "../utils/secretCrypto.js";
 import type {FishMode} from "../utils/fish.js";
 import type {DH1080Ctx} from "../utils/dh1080.js";
@@ -592,11 +593,11 @@ class Network {
 	}
 
 	getCustomRetentionPolicy(name: string): StoragePolicy | undefined {
-		return this.customRetentionPolicies[name.toLowerCase()];
+		return this.customRetentionPolicies[normalizeRetentionKey(name)];
 	}
 
 	setCustomRetentionPolicy(name: string, policy: StoragePolicy | null): void {
-		const key = name.toLowerCase();
+		const key = normalizeRetentionKey(name);
 
 		if (policy === null) {
 			delete this.customRetentionPolicies[key];
@@ -1239,7 +1240,7 @@ function normalizeCustomRetentionPolicies(value: unknown): Record<string, Storag
 	}
 
 	for (const [rawName, rawPolicy] of Object.entries(value as Record<string, unknown>)) {
-		const name = rawName.trim().toLowerCase();
+		const name = normalizeRetentionKey(rawName);
 		const policy = validateStoragePolicy(rawPolicy);
 
 		if (name && policy) {
