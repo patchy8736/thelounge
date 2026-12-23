@@ -16,6 +16,7 @@
 			role="log"
 			aria-live="polite"
 			aria-relevant="additions"
+			data-copy-on-select
 			@copy="onCopy"
 		>
 			<template v-for="(message, id) in condensedMessages">
