@@ -11,6 +11,7 @@ import log from "./log.js";
 import Helper from "./helper.js";
 import Utils from "./command-line/utils.js";
 import Network from "./models/network.js";
+import type {StoragePolicy} from "../shared/types/storage.js";
 
 export type WebIRC = {
 	[key: string]: unknown;
@@ -88,12 +89,6 @@ type FtpInvite = {
 
 type Encoding = {
 	enabled: boolean;
-};
-
-type StoragePolicy = {
-	enabled: boolean;
-	maxAgeDays: number;
-	deletionPolicy: "statusOnly" | "everything";
 };
 
 type MassEventDetection = {

@@ -96,6 +96,30 @@ describe("Client", function () {
 		expect(network.encodingMap).to.deep.equal(networkConfig.encodingMap);
 	});
 
+	it("should rehydrate persisted custom retention policies on startup", function () {
+		const manager = new ClientManager();
+		const policy = {
+			enabled: true,
+			maxAgeDays: 14,
+			deletionPolicy: "statusOnly" as const,
+		};
+		const networkConfig: NetworkConfig = {
+			...commonNetworkConfig,
+			customRetentionPolicies: {"#thelounge": policy},
+		};
+		const client = new Client(manager, "test", {
+			log: false,
+			password: "foo",
+			sessions: {},
+			clientSettings: {},
+			networks: [networkConfig],
+		});
+
+		const network = client.networkFromConfig(networkConfig);
+
+		expect(network.customRetentionPolicies).to.deep.equal({"#thelounge": policy});
+	});
+
 	it("should ignore invalid channel types", function () {
 		const manager = new ClientManager();
 		const networkConfig: NetworkConfig = {

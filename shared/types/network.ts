@@ -1,4 +1,5 @@
 import {SharedChan} from "./chan.js";
+import type {StoragePolicy} from "./storage.js";
 
 export type SharedPrefixObject = {
 	symbol: string;
@@ -35,5 +36,6 @@ export type SharedNetwork = {
 	requestPattern?: string;
 	serverOptions: SharedServerOptions;
 	status: SharedNetworkStatus;
+	customRetentionPolicies: Record<string, StoragePolicy>;
 	channels: SharedNetworkChan[];
 };
