@@ -3,7 +3,7 @@ import {Command} from "commander";
 import ClientManager from "../clientManager.js";
 import Utils from "./utils.js";
 import SqliteMessageStorage from "../plugins/messageStorage/sqlite.js";
-import {StorageCleaner} from "../storageCleaner.js";
+import {createStorageCleaner} from "../storageCleaner.js";
 
 const program = new Command("storage").description(
 	"various utilities related to the message storage"
@@ -67,7 +67,7 @@ async function migrateUser(manager: ClientManager, user: string) {
 	log.info("user", user, "migrated successfully");
 }
 
-function isUserLogEnabled(manager: ClientManager, user: string): boolean {
+function readUserConfig(manager: ClientManager, user: string) {
 	const conf = manager.readUserConfig(user);
 
 	if (!conf) {
@@ -75,7 +75,12 @@ function isUserLogEnabled(manager: ClientManager, user: string): boolean {
 		return false;
 	}
 
-	return conf.log;
+	return conf;
+}
+
+function isUserLogEnabled(manager: ClientManager, user: string): boolean {
+	const conf = readUserConfig(manager, user);
+	return conf ? conf.log : false;
 }
 
 async function runCleaning(user: string) {
@@ -100,14 +105,16 @@ async function runCleaning(user: string) {
 async function cleanUser(manager: ClientManager, user: string) {
 	log.info("handling user", user);
 
-	if (!isUserLogEnabled(manager, user)) {
+	const conf = readUserConfig(manager, user);
+
+	if (!conf || !conf.log) {
 		log.info("logging disabled for user", user, ". Skipping");
 		return;
 	}
 
 	const sqlite = new SqliteMessageStorage(user);
 	await sqlite.enable();
-	const cleaner = new StorageCleaner(sqlite);
+	const cleaner = createStorageCleaner(sqlite, conf);
 	const num_deleted = await cleaner.runDeletesNoLimit();
 	log.info(`deleted ${num_deleted} messages`);
 	log.info("running a vacuum now, this might take a while");

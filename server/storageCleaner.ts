@@ -256,6 +256,17 @@ export class StorageCleaner {
 	}
 }
 
+export type StorageCleanerUserConfig = {
+	networks?: readonly CustomRetentionPolicyNetwork[];
+};
+
+export function createStorageCleaner(
+	db: SqliteMessageStorage,
+	userConfig?: StorageCleanerUserConfig | false | null
+): StorageCleaner {
+	return new StorageCleaner(db, userConfig ? userConfig.networks || [] : []);
+}
+
 function getMessageTypes(policy: StoragePolicy): MessageType[] | null {
 	switch (policy.deletionPolicy) {
 		case "statusOnly":
