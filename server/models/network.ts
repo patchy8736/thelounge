@@ -12,6 +12,9 @@ import Client from "../client.js";
 import {MessageType} from "../../shared/types/msg.js";
 import {ChanType} from "../../shared/types/chan.js";
 import {SharedNetwork} from "../../shared/types/network.js";
+import type {StoragePolicy} from "../../shared/types/storage.js";
+import {validateStoragePolicy} from "../utils/storagePolicy.js";
+import {normalizeRetentionKey} from "../../shared/retention.js";
 import {encrypt, decrypt} from "../utils/secretCrypto.js";
 import type {FishMode} from "../utils/fish.js";
 import type {DH1080Ctx} from "../utils/dh1080.js";
@@ -97,6 +100,7 @@ export type NetworkConfig = {
 	// Request pattern: client-side regex matching request lines (ADR 0001)
 	requestPattern?: string;
 	encodingMap?: Record<string, string>;
+	customRetentionPolicies?: Record<string, StoragePolicy>;
 };
 
 // Form data coming from network create/edit forms
@@ -140,6 +144,7 @@ export type NetworkFormData = {
 	ftpAutoInvite?: boolean;
 	requestPattern?: string;
 	encodingMap?: Record<string, string>;
+	customRetentionPolicies?: Record<string, StoragePolicy>;
 };
 
 class Network {
@@ -193,6 +198,9 @@ class Network {
 
 	// Per-channel/nick encoding map: channel/nick (lowercase) -> encoding
 	encodingMap?: Record<string, string>;
+
+	// Custom retention policies: lowercase channel/query name -> policy
+	customRetentionPolicies!: Record<string, StoragePolicy>;
 
 	// Pending DH1080 key exchanges: nick (lowercase) -> DH1080Ctx
 	// This is runtime-only and not persisted
@@ -287,6 +295,9 @@ class Network {
 			// Encoding defaults
 			encodingMap: {},
 
+			// Custom retention policy defaults
+			customRetentionPolicies: {},
+
 			// DH1080 pending exchanges (runtime only, not persisted)
 			dh1080Pending: new Map<string, DH1080Ctx>(),
 			dh1080PendingModes: new Map<string, "cbc" | "ecb">(),
@@ -297,6 +308,10 @@ class Network {
 			monitorList: [],
 			toBeMonitored: [],
 		});
+
+		this.customRetentionPolicies = normalizeCustomRetentionPolicies(
+			this.customRetentionPolicies
+		);
 
 		if (!this.uuid) {
 			this.uuid = uuidv4();
@@ -577,6 +592,21 @@ class Network {
 		return map[name.toLowerCase()] || undefined;
 	}
 
+	getCustomRetentionPolicy(name: string): StoragePolicy | undefined {
+		return this.customRetentionPolicies[normalizeRetentionKey(name)];
+	}
+
+	setCustomRetentionPolicy(name: string, policy: StoragePolicy | null): void {
+		const key = normalizeRetentionKey(name);
+
+		if (policy === null) {
+			delete this.customRetentionPolicies[key];
+			return;
+		}
+
+		this.customRetentionPolicies[key] = policy;
+	}
+
 	createWebIrc(client: Client) {
 		if (
 			!Config.values.webirc ||
@@ -839,6 +869,7 @@ class Network {
 			requestPattern: this.requestPattern,
 			serverOptions: this.serverOptions,
 			status: this.getNetworkStatus(),
+			customRetentionPolicies: {...this.customRetentionPolicies},
 			channels: this.channels.map((channel) =>
 				channel.getFilteredClone(lastActiveChannel, lastMessage)
 			),
@@ -1025,6 +1056,9 @@ class Network {
 
 			// Request pattern persistence
 			"requestPattern",
+
+			// Custom retention policy persistence
+			"customRetentionPolicies",
 		]) as Network;
 
 		// Encrypt credentials at rest when THE_LOUNGE_SECRET is configured
@@ -1196,6 +1230,25 @@ class Network {
 	getLobby() {
 		return this.channels[0];
 	}
+}
+
+function normalizeCustomRetentionPolicies(value: unknown): Record<string, StoragePolicy> {
+	const result: Record<string, StoragePolicy> = {};
+
+	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		return result;
+	}
+
+	for (const [rawName, rawPolicy] of Object.entries(value as Record<string, unknown>)) {
+		const name = normalizeRetentionKey(rawName);
+		const policy = validateStoragePolicy(rawPolicy);
+
+		if (name && policy) {
+			result[name] = policy;
+		}
+	}
+
+	return result;
 }
 
 export default Network;

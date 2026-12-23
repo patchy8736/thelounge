@@ -12,5 +12,7 @@ module.exports = {
 		"value-no-vendor-prefix": true,
 		"selector-class-pattern": null,
 		"selector-id-pattern": null,
+		"property-no-deprecated": null,
+		"declaration-property-value-keyword-no-deprecated": null,
 	},
 };

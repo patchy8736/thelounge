@@ -26,6 +26,8 @@ themes.loadLocalThemes();
 import packages from "./plugins/packages/index.js";
 import {NetworkWithIrcFramework} from "./models/network.js";
 import Utils from "./command-line/utils.js";
+import {validateStoragePolicy} from "./utils/storagePolicy.js";
+import {normalizeRetentionKey} from "../shared/retention.js";
 import type {
 	ClientToServerEvents,
 	ServerToClientEvents,
@@ -924,6 +926,48 @@ function initializeClient(
 
 			client.save();
 		});
+
+		socket.on("policy:set", (data) => {
+			if (Config.values.public || !client.messageProvider) {
+				return;
+			}
+
+			if (!_.isPlainObject(data) || typeof data.target !== "number") {
+				return;
+			}
+
+			const networkAndChan = client.find(data.target);
+
+			if (!networkAndChan) {
+				return;
+			}
+
+			const {chan, network} = networkAndChan;
+
+			if (chan.type !== ChanType.CHANNEL && chan.type !== ChanType.QUERY) {
+				return;
+			}
+
+			const policy = data.policy === null ? null : validateStoragePolicy(data.policy);
+
+			if (data.policy !== null && policy === null) {
+				return;
+			}
+
+			network.setCustomRetentionPolicy(chan.name, policy);
+
+			for (const attachedClient of Object.keys(client.attachedClients)) {
+				manager!.sockets.in(attachedClient).emit("policy:changed", {
+					target: data.target,
+					network: network.uuid,
+					channel: normalizeRetentionKey(chan.name),
+					policy,
+				});
+			}
+
+			client.save();
+			client.wakeStorageCleaner();
+		});
 	}
 
 	socket.on("sign-out", (tokenToSignOut) => {
@@ -998,8 +1042,10 @@ function initializeClient(
 	}
 }
 
-function getClientConfiguration(): SharedConfiguration | LockedSharedConfiguration {
+function getClientConfiguration(client: Client): SharedConfiguration | LockedSharedConfiguration {
 	const common = {
+		storagePolicy: {...Config.values.storagePolicy},
+		sqliteActive: Boolean(client.messageProvider),
 		fileUpload: Config.values.fileUpload.enable,
 		ldapEnabled: Config.values.ldap.enable,
 		fishEnabled: Config.values.fish.enabled,
@@ -1099,7 +1145,7 @@ function performAuthentication(this: Socket, data: AuthPerformData) {
 		// Configuration does not change during runtime of TL,
 		// and the client listens to this event only once
 		if (data && (!("hasConfig" in data) || !data.hasConfig)) {
-			this.emit("configuration", getClientConfiguration());
+			this.emit("configuration", getClientConfiguration(client));
 
 			this.emit(
 				"push:issubscribed",

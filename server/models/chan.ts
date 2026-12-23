@@ -327,7 +327,7 @@ class Chan {
 
 				const enhancedSearch = Boolean(
 					client.config.clientSettings.searchEnabled &&
-						client.config.clientSettings.enableEnhancedSearch
+					client.config.clientSettings.enableEnhancedSearch
 				);
 
 				// if enhancedSearchEnabled = true send all loaded messages to the client

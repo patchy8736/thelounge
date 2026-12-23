@@ -1,3 +1,5 @@
+import type {StoragePolicy} from "./storage.js";
+
 export type ConfigTheme = {
 	displayName: string;
 	name: string;
@@ -20,6 +22,8 @@ type SharedConfigurationBase = {
 	defaultTheme: string;
 	fileUploadMaxFileSize?: number;
 	allowFileUploadBackendSelection?: boolean;
+	storagePolicy: StoragePolicy;
+	sqliteActive: boolean;
 };
 
 export type ConfigNetDefaults = {

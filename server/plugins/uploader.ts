@@ -7,7 +7,7 @@ import {fileTypeFromBuffer} from "file-type";
 import {readChunk} from "read-chunk";
 import crypto from "node:crypto";
 import log from "../log.js";
-import contentDisposition from "content-disposition";
+import {create as contentDisposition} from "content-disposition";
 import type {Socket} from "socket.io";
 import {Application, Request, Response} from "express";
 import {fetch, FormData} from "undici";
@@ -290,12 +290,10 @@ class Uploader {
 		}
 
 		// Only allow multipart, as busboy can throw an error on unsupported types
-		if (
-			!(
-				req.headers["content-type"] &&
-				req.headers["content-type"].startsWith("multipart/form-data")
-			)
-		) {
+		if (!(
+			req.headers["content-type"] &&
+			req.headers["content-type"].startsWith("multipart/form-data")
+		)) {
 			return abortWithError(Error("Unsupported Content Type"));
 		}
 
