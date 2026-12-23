@@ -644,7 +644,7 @@ class Client {
 
 		const enhancedSearch = Boolean(
 			this.config.clientSettings.searchEnabled &&
-				this.config.clientSettings.enableEnhancedSearch
+			this.config.clientSettings.enableEnhancedSearch
 		);
 
 		// Use batch sizes for "more" requests, batch sizes are based on enableEnhancedSearch setting
