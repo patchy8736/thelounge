@@ -513,6 +513,12 @@ p {
 	/* https://fontawesome.com/icons/trash?style=solid */
 }
 
+.context-menu-retention-policy::before {
+	content: "\f187";
+
+	/* https://fontawesome.com/v5.15/icons/archive?style=solid */
+}
+
 .context-menu-mute::before {
 	content: "\f6a9";
 

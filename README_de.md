@@ -2,7 +2,7 @@
 	<img
 		width="300"
 		alt="The Lounge"
-		src="https://raw.githubusercontent.com/thelounge/thelounge/master/client/img/logo-vertical-transparent-bg.svg?sanitize=true">
+		src="https://github.com/thelounge/thelounge/blob/master/client/public/img/logo-vertical-transparent-bg.svg?sanitize=true">
 </h1>
 
 <h3 align="center">
@@ -15,14 +15,14 @@
 		•
 		<a href="https://thelounge.chat/docs">Upstream-Docs</a>
 		•
-		<a href="https://github.com/LordBex/thelounge-docker">Docker</a>
+		<a href="https://github.com/patchy8736/thelounge/pkgs/container/thelounge">Docker</a>
 	</strong>
 </p>
 
 <p align="center">
-	<a href="https://github.com/LordBex/thelounge/actions"><img
+	<a href="https://github.com/patchy8736/thelounge/actions"><img
 		alt="Build Status"
-		src="https://github.com/LordBex/thelounge/workflows/Build/badge.svg"></a>
+		src="https://github.com/patchy8736/thelounge/workflows/Build/badge.svg"></a>
 </p>
 
 <p align="center">
@@ -254,7 +254,7 @@ Tastaturauswahlen, Textfelder (inklusive Chat-Eingabe und Topic-Editor), Sidebar
 
 Eine **Custom retention policy** erlaubt Cleanup-Regeln für einen Channel oder eine Query, ohne die Server-Konfiguration zu bearbeiten; sie funktioniert auch für Ziele, die gerade nicht geöffnet sind. Sie ist nur verfügbar, wenn SQLite-Message-Storage für den angemeldeten User aktiv ist (und der Public-Modus aus ist); andernfalls wird der Menüeintrag ausgeblendet.
 
-Klicke mit der rechten Maustaste auf einen Channel oder eine Query (oder nutze das Kontextmenü im Chat-Header) und wähle **Custom retention policy…**. Das Popup bietet:
+Klicke mit der rechten Maustaste auf einen Channel oder eine Query (oder nutze das Kontextmenü im Chat-Header) und wähle **Custom retention policy**. Das Popup bietet:
 
 - **Enable cleanup** — wenn aus, ist dieses Ziel von jeglichem Cleanup ausgenommen.
 - **Maximum age (days)** — eine positive ganze Zahl von Tagen.
@@ -307,14 +307,14 @@ Bei der Installation mit npm ist `--unsafe-perm` für eine korrekte Installation
 
 ### Stabile Releases ausführen
 
-Alle verfügbaren Installationsmethoden findest du in der [Installations- und Upgrade-Dokumentation auf der Upstream-Website](https://thelounge.chat/docs/install-and-upgrade). Ein Docker-Image für diesen Fork gibt es unter [LordBex/thelounge-docker](https://github.com/LordBex/thelounge-docker).
+Alle verfügbaren Installationsmethoden findest du in der [Installations- und Upgrade-Dokumentation auf der Upstream-Website](https://thelounge.chat/docs/install-and-upgrade). Ein Docker-Image für diesen Fork gibt es unter [patchy8736/thelounge auf der GitHub Container Registry](https://github.com/patchy8736/thelounge/pkgs/container/thelounge).
 
 ### Aus dem Quellcode ausführen
 
 Die folgenden Befehle installieren und starten die Entwicklungsversion dieses Forks:
 
 ```sh
-git clone https://github.com/LordBex/thelounge.git
+git clone https://github.com/patchy8736/thelounge.git
 cd thelounge
 yarn install
 NODE_ENV=production yarn build
@@ -346,7 +346,7 @@ Folge einfach der obigen Anleitung, um The Lounge aus dem Quellcode in deinem ei
 
 Bevor du eine Änderung einreichst, stelle sicher, dass du:
 
-- die [Contributing-Hinweise](https://github.com/LordBex/thelounge/blob/master/.github/CONTRIBUTING.md#contributing) liest
+- die [Contributing-Hinweise](https://github.com/patchy8736/thelounge/blob/master/.github/CONTRIBUTING.md#contributing) liest
 - `yarn test` ausführst, um Linter und Testsuite laufen zu lassen
   - `yarn format:prettier` ausführst, falls das Linting fehlschlägt
 - `yarn build:client` ausführst, wenn du etwas in `client/js` oder `client/components` änderst oder hinzufügst

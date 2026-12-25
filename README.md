@@ -2,11 +2,11 @@
 	<img
 		width="300"
 		alt="The Lounge"
-		src="https://raw.githubusercontent.com/thelounge/thelounge/master/client/img/logo-vertical-transparent-bg.svg?sanitize=true">
+		src="https://github.com/thelounge/thelounge/blob/master/client/public/img/logo-vertical-transparent-bg.svg?sanitize=true">
 </h1>
 
 <h3 align="center">
-	Moderner, selbst gehosteter Web-IRC-Client — mit FiSH-Verschlüsselung, DH1080-Key-Exchange, FTP-Invites und mehr
+	Modern, self-hosted web IRC client — with FiSH encryption, DH1080 key exchange, FTP invites and more
 </h3>
 
 <p align="center">
@@ -15,14 +15,14 @@
 		•
 		<a href="https://thelounge.chat/docs">Upstream-Docs</a>
 		•
-		<a href="https://github.com/LordBex/thelounge-docker">Docker</a>
+		<a href="https://github.com/patchy8736/thelounge/pkgs/container/thelounge">Docker</a>
 	</strong>
 </p>
 
 <p align="center">
-	<a href="https://github.com/LordBex/thelounge/actions"><img
+	<a href="https://github.com/patchy8736/thelounge/actions"><img
 		alt="Build Status"
-		src="https://github.com/LordBex/thelounge/workflows/Build/badge.svg"></a>
+		src="https://github.com/patchy8736/thelounge/workflows/Build/badge.svg"></a>
 </p>
 
 <p align="center">
@@ -254,7 +254,7 @@ Keyboard selections, text fields (including the chat input and topic editor), th
 
 A **Custom retention policy** lets you set cleanup rules for one channel or query without editing server config, and works even for targets that are not currently open. It is available only when SQLite message storage is active for the logged-in user (and public mode is off); the menu entry is hidden otherwise.
 
-Right-click a channel or conversation (or use its chat-header context menu) and choose **Custom retention policy…**. The popup offers:
+Right-click a channel or conversation (or use its chat-header context menu) and choose **Custom retention policy**. The popup offers:
 
 - **Enable cleanup** — when off, this target is exempt from all cleanup.
 - **Maximum age (days)** — a positive whole number of days.
@@ -307,14 +307,14 @@ If you want to install with npm, `--unsafe-perm` is required for a correct insta
 
 ### Running stable releases
 
-Please refer to the [install and upgrade documentation on the upstream website](https://thelounge.chat/docs/install-and-upgrade) for all available installation methods. A Docker image for this fork is available at [LordBex/thelounge-docker](https://github.com/LordBex/thelounge-docker).
+Please refer to the [install and upgrade documentation on the upstream website](https://thelounge.chat/docs/install-and-upgrade) for all available installation methods. A Docker image for this fork is available at [patchy8736/thelounge on the GitHub Container Registry](https://github.com/patchy8736/thelounge/pkgs/container/thelounge).
 
 ### Running from source
 
 The following commands install and run the development version of this fork:
 
 ```sh
-git clone https://github.com/LordBex/thelounge.git
+git clone https://github.com/patchy8736/thelounge.git
 cd thelounge
 yarn install
 NODE_ENV=production yarn build
@@ -346,7 +346,7 @@ Simply follow the instructions to run The Lounge from source above, on your own 
 
 Before submitting any change, make sure to:
 
-- Read the [Contributing instructions](https://github.com/LordBex/thelounge/blob/master/.github/CONTRIBUTING.md#contributing)
+- Read the [Contributing instructions](https://github.com/patchy8736/thelounge/blob/master/.github/CONTRIBUTING.md#contributing)
 - Run `yarn test` to execute linters and the test suite
   - Run `yarn format:prettier` if linting fails
 - Run `yarn build:client` if you change or add anything in `client/js` or `client/components`

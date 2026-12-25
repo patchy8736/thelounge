@@ -193,7 +193,7 @@ export function generateChannelContextMenu(
 		store.state.serverConfiguration.sqliteActive
 	) {
 		items.push({
-			label: "Custom retention policy…",
+			label: "Custom retention policy",
 			type: "item",
 			class: "retention-policy",
 			action() {
